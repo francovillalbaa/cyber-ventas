@@ -272,36 +272,44 @@ export async function createQuoteAction(rawInput: unknown) {
     real_margin_cash_pct: cashTot.gt(0) ? grossCash.div(cashTot).mul(100).toDecimalPlaces(2).toNumber() : 0
   });
 
-  // 9. Insertar ítems comerciales + financieros
-  for (const it of computedItems) {
-    const { data: savedItem } = await supabase
-      .from('quote_items')
-      .insert({
-        quote_id: quote.id,
-        product_id: it.product_id,
-        pc_slot: it.pc_slot,
-        sort_order: it.sort_order,
-        sku_snapshot: it.sku_snapshot,
-        name_snapshot: it.name_snapshot,
-        brand_snapshot: it.brand_snapshot,
-        quantity: it.quantity,
-        tax_rate_snapshot: it.tax_rate_snapshot,
-        unit_price_snapshot: it.unit_price_snapshot,
-        unit_cash_price_snapshot: it.unit_cash_price_snapshot,
-        line_discount_pct: it.line_discount_pct,
-        line_subtotal: it.line_subtotal,
-        line_cash_subtotal: it.line_cash_subtotal
-      })
-      .select('id')
-      .single();
+  // 9. Insertar ítems comerciales + financieros por lotes (2 viajes a la BD en lugar de 2N secuenciales)
+  const itemRows = computedItems.map((it) => ({
+    quote_id: quote.id,
+    product_id: it.product_id,
+    pc_slot: it.pc_slot,
+    sort_order: it.sort_order,
+    sku_snapshot: it.sku_snapshot,
+    name_snapshot: it.name_snapshot,
+    brand_snapshot: it.brand_snapshot,
+    quantity: it.quantity,
+    tax_rate_snapshot: it.tax_rate_snapshot,
+    unit_price_snapshot: it.unit_price_snapshot,
+    unit_cash_price_snapshot: it.unit_cash_price_snapshot,
+    line_discount_pct: it.line_discount_pct,
+    line_subtotal: it.line_subtotal,
+    line_cash_subtotal: it.line_cash_subtotal
+  }));
 
-    if (savedItem) {
-      await adminDb.from('quote_item_financials').insert({
-        quote_item_id: savedItem.id,
+  const { data: savedItems, error: itemsErr } = await supabase
+    .from('quote_items')
+    .insert(itemRows)
+    .select('id, sort_order');
+
+  if (itemsErr || !savedItems) {
+    return { ok: false as const, error: 'No se pudieron guardar los ítems del presupuesto.' };
+  }
+
+  const itemBySort = new Map(computedItems.map((it) => [it.sort_order, it]));
+  await Promise.all(
+    savedItems.map((saved) => {
+      const it = itemBySort.get(saved.sort_order);
+      if (!it) return Promise.resolve();
+      return adminDb.from('quote_item_financials').insert({
+        quote_item_id: saved.id,
         ...it.financial
       });
-    }
-  }
+    })
+  );
 
   // 10. Crear seguimiento automático (~24 hs en horario comercial ARG)
   const hoursConfig = (settings?.business_hours as BusinessHoursConfig | null) ?? DEFAULT_CYBERLINK_HOURS;

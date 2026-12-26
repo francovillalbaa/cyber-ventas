@@ -16,61 +16,91 @@ export async function generateAndPersistQuoteDocuments(params: {
   let pdfPath: string | null = null;
   let excelPath: string | null = null;
 
-  // PDF A4
-  try {
-    const pdfBuffer = await generateQuotePdf(params.data);
-    const path = `${params.year}/${params.data.displayCode}/v${params.version}.pdf`;
-    const checksum = crypto.createHash('sha256').update(pdfBuffer).digest('hex');
+  const basePath = `${params.year}/${params.data.displayCode}/v${params.version}`;
 
-    const { error: uploadError } = await supabase.storage.from(bucket).upload(path, pdfBuffer, {
+  const uploadSpecs: Array<{
+    docType: 'PDF' | 'EXCEL';
+    path: string;
+    contentType: string;
+    generate: () => Promise<Buffer>;
+  }> = [
+    {
+      docType: 'PDF',
+      path: `${basePath}.pdf`,
       contentType: 'application/pdf',
-      upsert: true
-    });
-    if (uploadError) throw uploadError;
-
-    await supabase.from('quote_documents').insert({
-      quote_id: params.quoteId,
-      quote_version: params.version,
-      doc_type: 'PDF',
-      storage_bucket: bucket,
-      storage_path: path,
-      file_size_bytes: pdfBuffer.length,
-      checksum_sha256: checksum,
-      generated_by: params.userId
-    });
-    pdfPath = path;
-  } catch (err) {
-    console.error('[PDF_GENERATION_ERROR]', err);
-    errors.push('No se pudo generar o guardar el PDF automáticamente.');
-  }
-
-  // Excel editable con fórmulas
-  try {
-    const excelBuffer = await generateQuoteExcel(params.data);
-    const path = `${params.year}/${params.data.displayCode}/v${params.version}.xlsx`;
-    const checksum = crypto.createHash('sha256').update(excelBuffer).digest('hex');
-
-    const { error: uploadError } = await supabase.storage.from(bucket).upload(path, excelBuffer, {
+      generate: () => generateQuotePdf(params.data)
+    },
+    {
+      docType: 'EXCEL',
+      path: `${basePath}.xlsx`,
       contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      upsert: true
-    });
-    if (uploadError) throw uploadError;
+      generate: () => generateQuoteExcel(params.data)
+    }
+  ];
 
-    await supabase.from('quote_documents').insert({
-      quote_id: params.quoteId,
-      quote_version: params.version,
-      doc_type: 'EXCEL',
-      storage_bucket: bucket,
-      storage_path: path,
-      file_size_bytes: excelBuffer.length,
-      checksum_sha256: checksum,
-      generated_by: params.userId
-    });
-    excelPath = path;
-  } catch (err) {
-    console.error('[EXCEL_GENERATION_ERROR]', err);
-    errors.push('No se pudo generar o guardar el Excel automáticamente.');
+  // 1. Generar los buffers en paralelo (trabajo de CPU: renderToBuffer + ExcelJS)
+  const generated: Array<
+    | { docType: 'PDF' | 'EXCEL'; path: string; buffer: Buffer }
+    | null
+  > = await Promise.all(
+    uploadSpecs.map(async (spec) => {
+      try {
+        const buffer = await spec.generate();
+        return { docType: spec.docType, path: spec.path, buffer };
+      } catch (err) {
+        console.error(`[${spec.docType}_GENERATION_ERROR]`, err);
+        errors.push(
+          `No se pudo generar el ${spec.docType === 'PDF' ? 'PDF' : 'Excel'} del presupuesto.`
+        );
+        return null;
+      }
+    })
+  );
+
+  const ok = generated.filter(
+    (g): g is { docType: 'PDF' | 'EXCEL'; path: string; buffer: Buffer } => g !== null
+  );
+  if (ok.length === 0) {
+    return { pdfPath: null, excelPath: null, errors };
   }
+
+  // 2. Subir ambos archivos en paralelo
+  const uploads = await Promise.allSettled(
+    ok.map((g) =>
+      supabase.storage
+        .from(bucket)
+        .upload(g.path, g.buffer, { contentType: uploadSpecs.find((s) => s.docType === g.docType)!.contentType, upsert: true })
+    )
+  );
+
+  const toPersist: Array<{ docType: 'PDF' | 'EXCEL'; path: string; buffer: Buffer }> = [];
+  uploads.forEach((result, idx) => {
+    const g = ok[idx];
+    if (result.status === 'fulfilled' && !result.value.error) {
+      toPersist.push(g);
+    } else {
+      errors.push(`No se pudo subir el ${g.docType === 'PDF' ? 'PDF' : 'Excel'} del presupuesto.`);
+    }
+  });
+
+  // 3. Insertar los registros de documentos en paralelo (solo los subidos correctamente)
+  await Promise.all(
+    toPersist.map((g) =>
+      supabase.from('quote_documents').insert({
+        quote_id: params.quoteId,
+        quote_version: params.version,
+        doc_type: g.docType,
+        storage_bucket: bucket,
+        storage_path: g.path,
+        file_size_bytes: g.buffer.length,
+        checksum_sha256: crypto.createHash('sha256').update(g.buffer).digest('hex'),
+        generated_by: params.userId
+      })
+    )
+  );
+
+  pdfPath = toPersist.find((g) => g.docType === 'PDF')?.path ?? null;
+  excelPath = toPersist.find((g) => g.docType === 'EXCEL')?.path ?? null;
 
   return { pdfPath, excelPath, errors };
 }

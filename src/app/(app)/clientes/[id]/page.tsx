@@ -25,7 +25,8 @@ export default async function ClientDetailPage({
         .from('quotes')
         .select('id, display_code, total, cash_total, status, issued_at')
         .eq('client_id', id)
-        .order('issued_at', { ascending: false }),
+        .order('issued_at', { ascending: false })
+        .limit(50),
       supabase
         .from('client_interactions')
         .select('id, type, summary, created_at, profiles(full_name)')

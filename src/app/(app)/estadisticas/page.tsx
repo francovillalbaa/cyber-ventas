@@ -3,24 +3,22 @@ import { createServerSupabase } from '@/lib/supabase/server';
 
 export default async function StatsPage() {
   const supabase = await createServerSupabase();
-  const { data: quotes } = await supabase
-    .from('quotes')
-    .select('total, status, profiles!quotes_seller_id_fkey(full_name)');
+  const { data: stats } = await supabase.rpc('get_quotes_stats');
+  const row = (stats ?? [])[0] ?? {};
 
-  const all = quotes ?? [];
-  const totalAmount = all.reduce((s, q) => s + Number(q.total || 0), 0);
-  const won = all.filter((q) => q.status === 'WON').length;
-  const conversion = all.length > 0 ? (won / all.length) * 100 : 0;
+  const totalQuotes = Number(row.total_quotes ?? 0);
+  const totalAmount = Number(row.total_amount ?? 0);
+  const wonCount = Number(row.won_count ?? 0);
+  const conversion = totalQuotes > 0 ? (wonCount / totalQuotes) * 100 : 0;
 
   const bySeller = new Map<string, { total: number; won: number; amount: number }>();
-  for (const q of all) {
-    const sellerObj = Array.isArray(q.profiles) ? q.profiles[0] : q.profiles;
-    const name = sellerObj?.full_name ?? 'Sin asignar';
-    const curr = bySeller.get(name) ?? { total: 0, won: 0, amount: 0 };
-    curr.total += 1;
-    if (q.status === 'WON') curr.won += 1;
-    curr.amount += Number(q.total || 0);
-    bySeller.set(name, curr);
+  for (const s of (row.by_seller ?? [])) {
+    const name = String(s.seller ?? 'Sin asignar');
+    bySeller.set(name, {
+      total: Number(s.quotes ?? 0),
+      won: Number(s.won ?? 0),
+      amount: Number(s.amount ?? 0)
+    });
   }
 
   return (
@@ -35,7 +33,7 @@ export default async function StatsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-card border border-border rounded-xl p-4">
           <div className="text-xs text-muted-foreground">Presupuestos históricos</div>
-          <div className="text-2xl font-semibold tabular-nums mt-1">{all.length}</div>
+          <div className="text-2xl font-semibold tabular-nums mt-1">{totalQuotes}</div>
         </div>
         <div className="bg-card border border-border rounded-xl p-4">
           <div className="text-xs text-muted-foreground">Monto total presupuestado</div>

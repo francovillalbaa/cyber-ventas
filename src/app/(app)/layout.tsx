@@ -2,6 +2,11 @@ import { AppShell } from '@/components/layout/app-shell';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { requireSession } from '@/modules/auth/session';
 
+/**
+ * Todo el caparazón de la app depende de la sesión (cookies de Supabase),
+ * por tanto debe renderizarse bajo demanda en cada request y no
+ * precargarse estáticamente en el build.
+ */
 export const dynamic = 'force-dynamic';
 
 export default async function ProtectedAppLayout({ children }: { children: React.ReactNode }) {

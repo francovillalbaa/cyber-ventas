@@ -11,40 +11,30 @@ export default async function DashboardPage() {
   const supabase = await createServerSupabase();
   const isAdmin = session.role === 'ADMIN';
 
-  const now = new Date();
-  const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-  const startOfDay = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
-  ).toISOString();
+  const [{ data: stats }, { data: recentQuotes }, { data: openFollowups }, suppliersRes] =
+    await Promise.all([
+      supabase.rpc('get_quotes_stats'),
+      supabase
+        .from('quotes')
+        .select('id, display_code, total, cash_total, status, quote_type, issued_at, clients(full_name), profiles!quotes_seller_id_fkey(full_name)')
+        .order('issued_at', { ascending: false })
+        .limit(8),
+      supabase
+        .from('followups')
+        .select('id, status, scheduled_for, comments, clients(full_name), quotes(display_code)')
+        .in('status', ['OVERDUE', 'PENDING', 'RESCHEDULED'])
+        .order('scheduled_for', { ascending: true })
+        .limit(6),
+      isAdmin
+        ? supabase.from('suppliers').select('code, exchange_rate').eq('is_active', true).neq('code', 'MANUAL')
+        : Promise.resolve({ data: null })
+    ]);
 
-  const [
-    { count: todayQuotesCount },
-    { data: monthQuotes },
-    { data: recentQuotes },
-    { data: openFollowups },
-    suppliersRes
-  ] = await Promise.all([
-    supabase.from('quotes').select('id', { count: 'exact', head: true }).gte('issued_at', startOfDay),
-    supabase.from('quotes').select('total, status').gte('issued_at', startOfMonth),
-    supabase
-      .from('quotes')
-      .select('id, display_code, total, cash_total, status, quote_type, issued_at, clients(full_name), profiles!quotes_seller_id_fkey(full_name)')
-      .order('issued_at', { ascending: false })
-      .limit(8),
-    supabase
-      .from('followups')
-      .select('id, status, scheduled_for, comments, clients(full_name), quotes(display_code)')
-      .in('status', ['OVERDUE', 'PENDING', 'RESCHEDULED'])
-      .order('scheduled_for', { ascending: true })
-      .limit(6),
-    isAdmin
-      ? supabase.from('suppliers').select('code, exchange_rate').eq('is_active', true).neq('code', 'MANUAL')
-      : Promise.resolve({ data: null })
-  ]);
-
-  const monthTotal = (monthQuotes ?? []).reduce((acc, q) => acc + Number(q.total || 0), 0);
-  const wonCount = (monthQuotes ?? []).filter((q) => q.status === 'WON').length;
-  const totalMonthCount = (monthQuotes ?? []).length;
+  const s = (stats ?? [])[0] ?? {};
+  const todayQuotesCount = Number(s.today_quotes ?? 0);
+  const monthTotal = Number(s.month_amount ?? 0);
+  const wonCount = Number(s.month_won_count ?? 0);
+  const totalMonthCount = Number(s.month_quotes ?? 0);
   const conversionPct = totalMonthCount > 0 ? (wonCount / totalMonthCount) * 100 : 0;
   const overdueCount = (openFollowups ?? []).filter((f) => f.status === 'OVERDUE').length;
 
