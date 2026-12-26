@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { formatARS, formatUSD } from '@/lib/money';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { requireSession } from '@/modules/auth/session';
+import { ProductActions } from '@/components/products/product-actions';
 
 export default async function ProductsPage({
   searchParams
@@ -42,24 +42,7 @@ export default async function ProductsPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Productos y catálogo</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {isAdmin
-              ? 'Vista ADMINISTRADOR: incluye proveedor y costo final.'
-              : 'Vista VENDEDOR: precios finales en ARS con IVA incluido.'}
-          </p>
-        </div>
-        {isAdmin && (
-          <Link
-            href="/proveedores"
-            className="px-3.5 py-2 rounded-lg text-sm font-medium border border-border bg-card hover:bg-muted"
-          >
-            Importar Excel / CSV
-          </Link>
-        )}
-      </div>
+      <ProductActions categories={(categories ?? []).map((c) => ({ id: c.id, name: c.name }))} isAdmin={isAdmin} />
 
       <form className="flex flex-wrap gap-2" action="/productos" method="GET">
         <input
