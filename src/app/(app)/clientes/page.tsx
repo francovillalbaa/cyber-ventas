@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { NewClientModal } from '@/components/clients/new-client-modal';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { formatArgentinaDate } from '@/lib/timezone';
+import { formatARS } from '@/lib/money';
+import { formatArgentinaDate, formatArgentinaDateTime } from '@/lib/timezone';
 import { normalizeDigits } from '@/lib/utils';
 
 export default async function ClientsPage({
@@ -30,6 +31,13 @@ export default async function ClientsPage({
   }
 
   const { data: clients } = await query;
+
+  // Traer presupuestos recientes de todos los clientes para mostrar en el listado
+  const { data: quotes } = await supabase
+    .from('quotes')
+    .select('id, display_code, total, cash_total, issued_at, client_id, profiles(full_name)')
+    .order('issued_at', { ascending: false })
+    .limit(200);
 
   return (
     <div className="space-y-4">
@@ -69,14 +77,16 @@ export default async function ClientsPage({
                   <th className="px-4 py-2.5 font-medium">DNI / CUIT</th>
                   <th className="px-4 py-2.5 font-medium">Contacto</th>
                   <th className="px-4 py-2.5 font-medium">Vendedor resp.</th>
+                  <th className="px-4 py-2.5 font-medium">Presupuestos</th>
                   <th className="px-4 py-2.5 font-medium">Alta</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {(clients ?? []).map((c) => {
                   const seller = Array.isArray(c.profiles) ? c.profiles[0] : c.profiles;
+                  const clientQuotes = (quotes ?? []).filter((q) => q.client_id === c.id);
                   return (
-                    <tr key={c.id} className="hover:bg-background">
+                    <tr key={c.id} className="hover:bg-background group">
                       <td className="px-4 py-2.5 font-medium">
                         <Link href={`/clientes/${c.id}`} className="text-primary hover:underline">
                           {c.full_name}
@@ -89,6 +99,33 @@ export default async function ClientsPage({
                         {[c.whatsapp || c.phone, c.email].filter(Boolean).join(' · ') || '-'}
                       </td>
                       <td className="px-4 py-2.5 text-xs">{seller?.full_name ?? '-'}</td>
+                      <td className="px-4 py-2.5">
+                        {clientQuotes.length === 0 ? (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        ) : (
+                          <div className="space-y-1">
+                            {clientQuotes.slice(0, 3).map((q) => {
+                              const sellerProfile = Array.isArray(q.profiles) ? q.profiles[0] : q.profiles;
+                              return (
+                                <div key={q.id} className="text-xs">
+                                  <Link
+                                    href={`/presupuestos/${q.id}`}
+                                    className="text-primary hover:underline font-mono"
+                                  >
+                                    {q.display_code}
+                                  </Link>{' · '}
+                                  {formatARS(q.total)}
+                                </div>
+                              );
+                            })}
+                            {clientQuotes.length > 3 && (
+                              <span className="text-xs text-muted-foreground">
+                                +{clientQuotes.length - 3} más
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </td>
                       <td className="px-4 py-2.5 text-xs tabular-nums text-muted-foreground">
                         {formatArgentinaDate(c.created_at)}
                       </td>

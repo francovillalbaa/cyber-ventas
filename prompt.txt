@@ -1,0 +1,671 @@
+# CYBERLINK — Sistema Integral de Gestión Comercial
+
+## INSTRUCCIÓN PRINCIPAL
+
+Quiero que desarrolles una aplicación web profesional, privada e interna para Cyberlink, una empresa dedicada a la comercialización de productos tecnológicos, componentes de PC, periféricos, notebooks y equipos informáticos.
+
+El proyecto consiste en desarrollar un sistema integral que permita centralizar la gestión de clientes, productos, proveedores, presupuestos, documentos y seguimiento comercial.
+
+No quiero una simple página web institucional ni una demostración visual. Quiero desarrollar un software real, funcional, seguro y preparado para utilizarse diariamente en una empresa.
+
+Trabajá como un equipo profesional compuesto por:
+- Arquitecto de software.
+- Desarrollador frontend.
+- Desarrollador backend.
+- Especialista en bases de datos.
+- Diseñador UX/UI.
+- Especialista en automatización.
+- Especialista en seguridad informática.
+
+Tu responsabilidad es analizar, diseñar, desarrollar, probar y documentar el proyecto.
+
+---
+
+# 1. CONTEXTO Y PROBLEMA ACTUAL
+
+Actualmente, Cyberlink utiliza una plantilla de Excel para realizar presupuestos.
+
+Los vendedores ingresan manualmente los productos, calculan los precios con una calculadora y posteriormente cargan los resultados en Excel.
+
+Esto genera problemas:
+
+- Errores humanos al ingresar precios.
+- Errores en los cálculos.
+- Pérdida de tiempo durante la atención al cliente.
+- Dificultad para consultar presupuestos anteriores.
+- Archivos que no se guardan correctamente.
+- Pérdida de oportunidades comerciales.
+- Falta de un seguimiento organizado de los clientes.
+
+Además, existe un procedimiento comercial que consiste en contactar al cliente aproximadamente 24 horas después de haberle realizado un presupuesto para intentar concretar la venta.
+
+El objetivo es reemplazar progresivamente este procedimiento manual por una plataforma centralizada.
+
+# 2. CARACTERÍSTICAS GENERALES
+
+La plataforma será exclusivamente para uso interno de Cyberlink.
+
+No debe existir un portal público para clientes.
+
+Características:
+- Acceso mediante usuario y contraseña.
+- Diferentes vendedores trabajando simultáneamente.
+- Base de datos compartida.
+- Panel administrativo.
+- Gestión de permisos.
+- Interfaz responsive.
+- Optimizada principalmente para computadoras de escritorio.
+- Almacenamiento permanente de información.
+- Generación automática de documentos.
+
+La aplicación debe ser rápida, intuitiva y visualmente profesional.
+
+# 3. TECNOLOGÍAS Y ARQUITECTURA
+
+Proponé una arquitectura moderna, mantenible y económica.
+
+Como punto de partida, evaluá utilizar:
+
+Frontend:
+- Next.js.
+- React.
+- TypeScript.
+- Tailwind CSS.
+- Componentes reutilizables.
+
+Backend:
+- API con validaciones del lado del servidor.
+- Lógica comercial separada de la interfaz.
+- Servicios independientes para proveedores.
+- Procesamiento de presupuestos y documentos.
+
+Base de datos:
+- PostgreSQL.
+- Supabase como posible solución para base de datos, autenticación y almacenamiento.
+
+Infraestructura:
+- Vercel o una alternativa adecuada para desplegar la aplicación.
+- Almacenamiento seguro de documentos.
+- Variables de entorno para credenciales.
+- Sistema de copias de seguridad.
+
+No adoptes estas tecnologías automáticamente si existe una alternativa considerablemente mejor. Evaluá costos, seguridad, mantenimiento y escalabilidad antes de decidir.
+
+La arquitectura debe permitir incorporar funcionalidades sin tener que reconstruir todo el proyecto.
+
+# 4. DISEÑO Y EXPERIENCIA DE USUARIO
+
+Quiero una interfaz moderna, minimalista y profesional.
+
+Referencias visuales:
+- Sistemas ERP modernos.
+- Plataformas CRM profesionales.
+- Dashboards administrativos de software empresarial.
+- Interfaces de gestión comercial.
+
+Características visuales:
+- Diseño limpio.
+- Jerarquía visual clara.
+- Tipografía moderna.
+- Excelente legibilidad.
+- Iconografía consistente.
+- Animaciones sutiles.
+- Navegación intuitiva.
+- Tablas profesionales.
+- Formularios optimizados.
+- Modales y ventanas emergentes cuando correspondan.
+
+La plataforma debe transmitir profesionalismo y confianza.
+
+No quiero una interfaz recargada, con demasiados colores, tarjetas innecesarias o elementos decorativos que dificulten el trabajo.
+
+Priorizar la productividad.
+
+## Estructura de navegación
+
+Crear una barra lateral con las siguientes secciones:
+
+1. Dashboard.
+2. Presupuestos.
+3. Clientes.
+4. Productos.
+5. Proveedores.
+6. Seguimientos.
+7. Estadísticas.
+8. Administración.
+9. Configuración.
+
+El diseño debe permitir identificar rápidamente cada sección.
+
+# 5. MÓDULO DE AUTENTICACIÓN Y USUARIOS
+
+Crear un sistema de autenticación seguro.
+
+Roles:
+
+ADMINISTRADOR:
+- Acceso completo.
+- Gestión de usuarios.
+- Configuración de márgenes.
+- Gestión de proveedores.
+- Consulta de estadísticas.
+- Administración general.
+
+VENDEDOR:
+- Crear presupuestos.
+- Consultar clientes.
+- Consultar productos.
+- Realizar seguimientos.
+- Consultar el historial comercial.
+- Modificar presupuestos según los permisos establecidos.
+
+Todos los vendedores comparten la misma base de datos.
+
+Cada operación debe registrar qué usuario la realizó.
+
+Implementar:
+- Inicio de sesión.
+- Cierre de sesión.
+- Recuperación de contraseña.
+- Control de sesiones.
+- Permisos por rol.
+- Registro de actividad.
+
+# 6. MÓDULO CRM: GESTIÓN DE CLIENTES
+
+Crear una base de datos centralizada.
+
+Cada cliente tendrá:
+
+- Nombre y apellido.
+- DNI o CUIT.
+- Teléfono.
+- WhatsApp.
+- Correo electrónico.
+- Fecha de registro.
+- Observaciones.
+
+Funciones:
+
+- Registrar clientes.
+- Editar información.
+- Buscar por nombre, teléfono o DNI.
+- Evitar clientes duplicados.
+- Consultar historial completo.
+- Consultar presupuestos.
+- Consultar seguimientos.
+- Consultar vendedor responsable.
+
+Cada cliente tendrá una ficha individual.
+
+Dentro de la ficha debe existir una línea temporal con todas las actividades comerciales.
+
+# 7. MÓDULO DE PROVEEDORES Y PRODUCTOS
+
+Proveedores iniciales:
+
+- AIR.
+- Invid.
+- JAR: http://portalul.com.ar/jar/
+
+Necesitamos integrar sus catálogos para consultar productos y precios.
+
+Primero investigá las posibilidades técnicas de integración de cada proveedor.
+
+Evaluá:
+- API.
+- Archivos CSV o Excel.
+- Catálogos descargables.
+- Integraciones autorizadas.
+- Automatización de navegación web, cuando esté permitida.
+
+No inventes endpoints ni supongas que existen APIs.
+
+No intentes eludir autenticaciones, restricciones o medidas de seguridad de los portales.
+
+Si alguna integración no puede realizarse inicialmente, implementá un importador de Excel/CSV como alternativa.
+
+Cada producto debe tener:
+
+- Nombre.
+- Marca.
+- Modelo.
+- SKU.
+- Categoría.
+- Descripción.
+- Proveedor.
+- Precio de compra.
+- Precio de venta.
+- Disponibilidad.
+- Última actualización.
+
+Permitir:
+
+- Búsqueda por nombre.
+- Búsqueda por SKU.
+- Filtros por categoría.
+- Filtros por proveedor.
+- Actualización de precios.
+- Importación masiva.
+- Alta y edición manual.
+- Comparación de precios.
+
+## Comparador de proveedores
+
+Si el mismo producto se encuentra en varios proveedores, mostrar una comparación de:
+
+- Precio de compra.
+- Proveedor.
+- Disponibilidad.
+- Fecha de actualización.
+
+Permitir seleccionar la opción comercialmente más conveniente.
+
+No asumir que el precio más bajo siempre es la mejor opción: considerar también disponibilidad y vigencia.
+
+# 8. MOTOR DE PRECIOS
+
+Desarrollar un motor centralizado de cálculos.
+
+Debe permitir configurar:
+
+- Margen de ganancia.
+- Recargo porcentual.
+- Precio de venta.
+- Descuentos.
+- Redondeos.
+- Costos adicionales.
+
+Distinguir claramente entre margen sobre precio de venta y recargo sobre costo.
+
+Ejemplo:
+
+Costo: $100.000.
+
+Recargo del 30%:
+
+Precio de venta = $130.000.
+
+Margen real sobre venta = 23,08%.
+
+El administrador podrá configurar diferentes reglas comerciales.
+
+Todos los cálculos deben realizarse en el backend y validarse también antes de guardar el presupuesto.
+
+Utilizar tipos numéricos apropiados para dinero, evitando errores de precisión de punto flotante.
+
+IMPORTANTE:
+
+Los presupuestos deben conservar una copia histórica de los precios utilizados.
+
+Si cambia el precio de un producto en el catálogo, no debe modificarse ningún presupuesto anterior.
+
+# 9. GENERADOR DE PRESUPUESTOS
+
+Este es el módulo más importante del sistema.
+
+Debe estar diseñado para que un vendedor pueda elaborar un presupuesto rápidamente mientras atiende a un cliente.
+
+## Flujo de creación
+
+1. Seleccionar cliente.
+2. Buscar productos.
+3. Agregar productos.
+4. Modificar cantidades.
+5. Calcular subtotales.
+6. Aplicar descuentos.
+7. Visualizar total.
+8. Agregar observaciones.
+9. Guardar presupuesto.
+10. Generar PDF y Excel.
+
+La interfaz debe actualizar los importes automáticamente.
+
+## Presupuestos de PC
+
+Crear una modalidad especializada para armados de PC.
+
+Categorías:
+
+- Procesador.
+- Motherboard.
+- Memoria RAM.
+- Placa de video.
+- Almacenamiento.
+- Fuente.
+- Gabinete.
+- Refrigeración.
+- Periféricos.
+- Otros.
+
+Permitir:
+
+- Agregar y quitar componentes.
+- Cambiar componentes.
+- Modificar cantidades.
+- Comparar alternativas.
+- Visualizar el armado completo.
+- Consultar el total.
+- Duplicar armados anteriores.
+- Guardar configuraciones frecuentes.
+
+La interfaz debe facilitar la selección de componentes y evitar errores de compatibilidad cuando sea técnicamente posible.
+
+## Presupuestos convencionales
+
+También debe existir una modalidad para presupuestar cualquier conjunto de productos, sin necesidad de crear un armado de PC.
+
+## Gestión de presupuestos
+
+Cada presupuesto debe tener:
+
+- Identificador único.
+- Número correlativo.
+- Cliente.
+- Vendedor.
+- Fecha.
+- Hora.
+- Productos.
+- Cantidades.
+- Precios.
+- Descuentos.
+- Total.
+- Estado.
+- Observaciones.
+
+Permitir editar, duplicar, consultar, descargar e imprimir.
+
+Las modificaciones deben quedar registradas.
+
+# 10. GENERACIÓN AUTOMÁTICA DE PDF Y EXCEL
+
+Este módulo es obligatorio.
+
+Al guardar un presupuesto, generar automáticamente:
+
+PDF:
+- Formato A4.
+- Plantilla corporativa de Cyberlink.
+- Datos del cliente.
+- Número de presupuesto.
+- Fecha.
+- Vendedor.
+- Productos.
+- Cantidades.
+- Precios unitarios.
+- Subtotales.
+- Total.
+- Condiciones comerciales.
+
+EXCEL:
+- Documento editable.
+- Productos.
+- Cantidades.
+- Precios.
+- Fórmulas.
+- Subtotales.
+- Total.
+
+Ambos archivos deben guardarse automáticamente y quedar asociados al presupuesto.
+
+El vendedor debe poder descargarlos e imprimirlos.
+
+No depender de acciones manuales para conservar los documentos.
+
+IMPORTANTE:
+
+Proporcionaré posteriormente:
+- Plantilla Excel actual.
+- Plantilla PDF A4.
+- Logotipo de Cyberlink.
+- Información comercial que corresponda.
+
+Analizar los archivos antes de desarrollar el sistema definitivo de documentos.
+
+# 11. SEGUIMIENTO COMERCIAL
+
+Al crear un presupuesto, generar automáticamente una tarea de seguimiento para aproximadamente 24 horas después.
+
+Mostrar los seguimientos en el dashboard.
+
+Estados:
+
+- Pendiente.
+- Realizado.
+- Atrasado.
+- Reprogramado.
+
+Permitir:
+
+- Marcar como realizado.
+- Registrar comentarios.
+- Programar otro contacto.
+- Consultar historial.
+- Registrar resultados.
+
+Estados comerciales del presupuesto:
+
+- Pendiente.
+- En seguimiento.
+- En negociación.
+- Vendido.
+- Perdido.
+- Vencido.
+
+Mostrar alertas para presupuestos que necesitan atención.
+
+El sistema debe considerar la zona horaria de Argentina y permitir configurar horarios comerciales.
+
+# 12. ASISTENTE INTELIGENTE DE VENTAS
+
+Incorporar una funcionalidad de recomendaciones comerciales.
+
+El asistente podrá:
+
+- Sugerir productos complementarios.
+- Recomendar alternativas.
+- Identificar oportunidades de venta adicional.
+- Sugerir argumentos comerciales.
+- Recomendar acciones de seguimiento.
+- Ayudar a responder objeciones habituales.
+
+Las recomendaciones deben basarse en información real disponible.
+
+No inventar precios, stock ni características de productos.
+
+No modificar automáticamente los presupuestos.
+
+Esta funcionalidad puede implementarse en una etapa posterior del proyecto.
+
+# 13. DASHBOARD Y ESTADÍSTICAS
+
+Crear un panel principal con:
+
+- Presupuestos del día.
+- Presupuestos del mes.
+- Total presupuestado.
+- Ventas concretadas.
+- Porcentaje de conversión.
+- Seguimientos pendientes.
+- Seguimientos atrasados.
+- Clientes nuevos.
+- Rendimiento por vendedor.
+- Productos más presupuestados.
+
+Agregar gráficos y filtros por período, vendedor y estado.
+
+Los indicadores deben calcularse a partir de datos reales de la base de datos.
+
+# 14. SEGURIDAD Y CONFIABILIDAD
+
+La información comercial es importante para Cyberlink.
+
+Implementar:
+
+- Autenticación segura.
+- Autorización en backend.
+- Políticas de acceso a datos.
+- Validaciones.
+- Protección contra consultas maliciosas.
+- Registro de actividad.
+- Copias de seguridad.
+- Manejo de errores.
+- Recuperación de información.
+- Protección de credenciales.
+
+Nunca almacenar contraseñas en texto plano.
+
+Las credenciales de proveedores deben estar exclusivamente en el backend, utilizando variables de entorno o un gestor de secretos.
+
+No incluir credenciales reales en el código, repositorio, frontend ni documentación.
+
+Los documentos deben tener acceso controlado.
+
+# 15. METODOLOGÍA DE DESARROLLO
+
+No desarrollar todo de una sola vez.
+
+Trabajar mediante etapas.
+
+## ETAPA 1 — Planificación
+
+Antes de escribir código:
+
+- Analizar requerimientos.
+- Proponer arquitectura.
+- Definir tecnologías.
+- Diseñar base de datos.
+- Definir entidades y relaciones.
+- Diseñar permisos.
+- Analizar integraciones.
+- Estimar costos operativos.
+- Identificar riesgos.
+
+Presentar el resultado para revisión.
+
+## ETAPA 2 — Diseño visual
+
+Diseñar:
+
+- Login.
+- Dashboard.
+- Clientes.
+- Productos.
+- Presupuestos.
+- Generador de presupuestos.
+- Seguimientos.
+- Administración.
+
+Crear una interfaz consistente.
+
+## ETAPA 3 — MVP
+
+Desarrollar primero:
+
+1. Autenticación.
+2. Usuarios y permisos.
+3. Base de datos.
+4. Clientes.
+5. Productos.
+6. Motor de precios.
+7. Generador de presupuestos.
+8. Historial.
+9. PDF y Excel.
+
+El MVP debe ser funcional y utilizable antes de avanzar.
+
+## ETAPA 4 — Integraciones
+
+Desarrollar:
+
+- AIR.
+- Invid.
+- JAR.
+- Importación de catálogos.
+- Actualización de precios.
+- Comparador de proveedores.
+
+## ETAPA 5 — Automatizaciones
+
+Desarrollar:
+
+- Seguimientos automáticos.
+- Recordatorios.
+- Dashboard comercial.
+- Estadísticas.
+- Asistente inteligente.
+
+## ETAPA 6 — Pruebas y producción
+
+Verificar:
+
+- Cálculos.
+- Persistencia.
+- Documentos.
+- Permisos.
+- Uso simultáneo.
+- Seguridad.
+- Integraciones.
+- Rendimiento.
+
+Preparar el despliegue definitivo.
+
+# 16. REGLAS DE TRABAJO PARA EL AGENTE
+
+Estas instrucciones son fundamentales:
+
+1. No generar toda la aplicación en un único paso.
+2. No reemplazar funcionalidades existentes sin verificar sus dependencias.
+3. No utilizar datos ficticios como si fueran reales.
+4. No dejar botones sin funcionalidad.
+5. No simular integraciones.
+6. No dejar datos importantes únicamente en el almacenamiento local del navegador.
+7. No comprometer la seguridad por acelerar el desarrollo.
+8. Mantener el código organizado y modular.
+9. Documentar las decisiones técnicas.
+10. Probar cada módulo antes de avanzar.
+11. Mantener una lista de tareas pendientes.
+12. Utilizar Git para controlar versiones.
+13. Evitar dependencias innecesarias.
+14. No realizar cambios destructivos en la base de datos sin migraciones y verificaciones.
+15. Priorizar que el sistema sea realmente funcional antes que su apariencia.
+
+Al terminar cada etapa, presentar:
+
+- Qué se desarrolló.aa
+- Qué funciona.
+- Qué falta.
+- Qué problemas se encontraron.
+- Qué pruebas se realizaron.
+- Qué sigue.
+
+# 17. PRIMERA TAREA
+
+Por ahora NO comiences a programar toda la aplicación.
+
+Quiero que comiences exclusivamente con la ETAPA 1.
+
+Analizá el proyecto completo y presentame:
+
+1. Arquitectura recomendada.
+2. Tecnologías definitivas.
+3. Estructura de carpetas.
+4. Modelo de base de datos.
+5. Relaciones entre tablas.
+6. Sistema de autenticación.
+7. Sistema de permisos.
+8. Estrategia de integración con proveedores.
+9. Estrategia de generación de PDF y Excel.
+10. Plan de desarrollo del MVP.
+11. Costos aproximados de infraestructura y servicios.
+12. Riesgos técnicos y posibles soluciones.
+
+Explicá las decisiones de forma clara.
+
+Si necesitás información adicional, preguntá antes de asumir datos importantes.
+
+Una vez presentada la planificación, esperá mi aprobación antes de comenzar a desarrollar.
+
+**OBJETIVO FINAL:**
+
+Construir un sistema interno de gestión comercial para Cyberlink que permita reducir drásticamente el tiempo de elaboración de presupuestos, eliminar errores manuales, centralizar los clientes, automatizar los documentos y mejorar el seguimiento de oportunidades de venta.wwwwwwwwwwwwwwwwww
