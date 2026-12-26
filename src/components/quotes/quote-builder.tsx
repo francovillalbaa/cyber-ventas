@@ -6,6 +6,7 @@ import { AlertTriangle, Trash2 } from 'lucide-react';
 import { D, formatARS, roundMoney } from '@/lib/money';
 import { checkPcCompatibility, PC_SLOT_LABELS, type PcSlot, type ProductSpecs } from '@/modules/products/compatibility';
 import { createQuoteAction } from '@/modules/quotes/actions';
+import { createClientAction } from '@/modules/clients/actions';
 
 export interface BuilderClientOption {
   id: string;
@@ -63,6 +64,19 @@ export function QuoteBuilder({
   const [items, setItems] = useState<DraftItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [showCreateClient, setShowCreateClient] = useState(false);
+  const [creatingClient, setCreatingClient] = useState(false);
+  const [newClientError, setNewClientError] = useState<string | null>(null);
+  const [newClientForm, setNewClientForm] = useState({
+    full_name: '',
+    doc_type: 'DNI' as 'DNI' | 'CUIT' | 'PASAPORTE',
+    doc_number: '',
+    phone: '',
+    whatsapp: '',
+    email: '',
+    notes: ''
+  });
+  const [clientOptions, setClientOptions] = useState<BuilderClientOption[]>(clients);
 
   const activeProfile = profiles.find((p) => p.id === profileId) ?? defaultProfile;
   const maxDiscount = isAdmin ? 100 : Number(activeProfile?.max_seller_discount_pct ?? 0);
@@ -143,6 +157,48 @@ export function QuoteBuilder({
     router.push(`/presupuestos/${res.quoteId}`);
   }
 
+  async function handleCreateClient(e: React.FormEvent) {
+    e.preventDefault();
+    setNewClientError(null);
+    setCreatingClient(true);
+    try {
+      const res = await createClientAction({
+        full_name: newClientForm.full_name,
+        doc_type: newClientForm.doc_type,
+        doc_number: newClientForm.doc_number || null,
+        phone: newClientForm.phone || null,
+        whatsapp: newClientForm.whatsapp || null,
+        email: newClientForm.email || null,
+        notes: newClientForm.notes || null
+      });
+      if (!res.ok) {
+        setNewClientError(res.error ?? null);
+        return;
+      }
+      const newClient: BuilderClientOption = {
+        id: res.data!.id,
+        full_name: newClientForm.full_name,
+        doc_number: newClientForm.doc_number || null
+      };
+      setClientOptions((prev) => [...prev, newClient]);
+      setClientId(res.data!.id);
+      setShowCreateClient(false);
+      setNewClientForm({
+        full_name: '',
+        doc_type: 'DNI',
+        doc_number: '',
+        phone: '',
+        whatsapp: '',
+        email: '',
+        notes: ''
+      });
+    } catch {
+      setNewClientError('No se pudo crear el cliente.');
+    } finally {
+      setCreatingClient(false);
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -177,21 +233,123 @@ export function QuoteBuilder({
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
         <div className="xl:col-span-2 space-y-4">
           <div className="bg-card border border-border rounded-xl p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-muted-foreground mb-1">Cliente</label>
-              <select
-                value={clientId}
-                onChange={(e) => setClientId(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background"
+            <div className="flex items-end gap-2">
+              <label className="block text-xs font-medium text-muted-foreground mb-1 w-full">Cliente</label>
+              <button
+                type="button"
+                onClick={() => setShowCreateClient(true)}
+                className="px-3 py-2 text-sm font-medium rounded-lg border border-border bg-background hover:bg-muted transition text-primary disabled:opacity-60"
+                disabled={creatingClient}
               >
-                {clients.length === 0 && <option value="">No hay clientes registrados</option>}
-                {clients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.full_name} {c.doc_number ? `(${c.doc_number})` : ''}
-                  </option>
-                ))}
-              </select>
+                {creatingClient ? 'Creando...' : '+ Nuevo cliente'}
+              </button>
             </div>
+            <select
+              value={clientId}
+              onChange={(e) => setClientId(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background"
+            >
+              {clientOptions.length === 0 && <option value="">No hay clientes registrados</option>}
+              {clientOptions.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.full_name} {c.doc_number ? `(${c.doc_number})` : ''}
+                </option>
+              ))}
+            </select>
+
+            {showCreateClient && (
+              <div className="bg-card border border-border rounded-xl p-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
+                <form onSubmit={handleCreateClient} className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="col-span-full">
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">Nombre completo *</label>
+                      <input
+                        value={newClientForm.full_name}
+                        onChange={(e) => setNewClientForm({ ...newClientForm, full_name: e.target.value })}
+                        placeholder="Juan Pérez"
+                        className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">
+                        Tipo de documento
+                      </label>
+                      <select
+                        value={newClientForm.doc_type}
+                        onChange={(e) =>
+                          setNewClientForm({
+                            ...newClientForm,
+                            doc_type: e.target.value as 'DNI' | 'CUIT' | 'PASAPORTE'
+                          })
+                        }
+                        className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background"
+                      >
+                        <option value="DNI">DNI</option>
+                        <option value="CUIT">CUIT</option>
+                        <option value="PASAPORTE">Pasaporte</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">
+                        Nro. de documento
+                      </label>
+                      <input
+                        value={newClientForm.doc_number}
+                        onChange={(e) => setNewClientForm({ ...newClientForm, doc_number: e.target.value })}
+                        placeholder="12345678"
+                        className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">
+                        Teléfono / WhatsApp
+                      </label>
+                      <input
+                        value={newClientForm.whatsapp}
+                        onChange={(e) => setNewClientForm({ ...newClientForm, whatsapp: e.target.value })}
+                        placeholder="351 1234567"
+                        className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-muted-foreground mb-1">
+                      Correo electrónico
+                    </label>
+                    <input
+                      type="email"
+                      value={newClientForm.email}
+                      onChange={(e) => setNewClientForm({ ...newClientForm, email: e.target.value })}
+                      placeholder="cliente@email.com"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background"
+                    />
+                  </div>
+                  {newClientError && (
+                    <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2.5">
+                      {newClientError}
+                    </div>
+                  )}
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowCreateClient(false)}
+                      className="px-3 py-2 text-sm rounded-lg border border-border text-muted-foreground hover:bg-muted"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={creatingClient}
+                      className="px-3 py-2 text-sm font-medium rounded-lg bg-primary text-primary-foreground disabled:opacity-60"
+                    >
+                      {creatingClient ? 'Creando...' : 'Crear cliente'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1">
                 Perfil comercial
@@ -239,7 +397,9 @@ export function QuoteBuilder({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {matches.length === 0 ? (
                 <div className="col-span-full text-xs text-muted-foreground py-3 text-center">
-                  No hay productos que coincidan con la búsqueda.
+                  {products.length === 0
+                    ? 'No hay productos cargados en el sistema. Agregá productos primero.'
+                    : 'No hay productos que coincidan con la búsqueda.'}
                 </div>
               ) : (
                 matches.map((p) => (
